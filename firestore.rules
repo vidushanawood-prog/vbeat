@@ -1,0 +1,126 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSong(data, userId) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 100 &&
+             data.album is string && data.album.size() >= 1 && data.album.size() <= 100 &&
+             data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 50 &&
+             data.durationSec is int && data.durationSec >= 1 && data.durationSec <= 7200 &&
+             data.streamUrl is string && data.streamUrl.size() >= 1 && data.streamUrl.size() <= 1000 &&
+             data.coverType is string && data.coverType.size() >= 1 && data.coverType.size() <= 50 &&
+             data.audioBase64 is string && data.audioBase64.size() <= 700000 &&
+             data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 60 &&
+             data.fileSizeBytes is int && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 500000000 &&
+             data.isLiked is bool &&
+             data.isUploadedByUser is bool &&
+             data.playCount is int && data.playCount >= 0 &&
+             data.lyrics is string && data.lyrics.size() <= 5000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPlaylist(data, userId) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.description is string && data.description.size() <= 300 &&
+             data.dayLabel is string && data.dayLabel.size() >= 1 && data.dayLabel.size() <= 40 &&
+             data.coverType is string && data.coverType.size() >= 1 && data.coverType.size() <= 50 &&
+             data.songIds is list && data.songIds.size() <= 50 &&
+             (data.songIds.size() == 0 || (data.songIds[0] is string && data.songIds[0].size() <= 128)) &&
+             data.isDailyMix is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/songs/{songId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(songId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(songId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'artist', 'album', 'genre', 'durationSec',
+                         'streamUrl', 'coverType', 'audioBase64', 'mimeType', 'fileSizeBytes',
+                         'isLiked', 'isUploadedByUser', 'playCount', 'lyrics', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'artist', 'album', 'genre', 'durationSec',
+                         'streamUrl', 'coverType', 'audioBase64', 'mimeType', 'fileSizeBytes',
+                         'isLiked', 'isUploadedByUser', 'playCount', 'lyrics', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSong(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(songId) &&
+                       isValidSong(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'artist', 'album', 'genre', 'durationSec',
+                         'streamUrl', 'coverType', 'audioBase64', 'mimeType', 'fileSizeBytes',
+                         'isLiked', 'isUploadedByUser', 'playCount', 'lyrics', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(songId);
+    }
+
+    match /users/{userId}/playlists/{playlistId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(playlistId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(playlistId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'description', 'dayLabel', 'coverType',
+                         'songIds', 'isDailyMix', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'description', 'dayLabel', 'coverType',
+                         'songIds', 'isDailyMix', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPlaylist(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(playlistId) &&
+                       isValidPlaylist(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'description', 'dayLabel', 'coverType',
+                         'songIds', 'isDailyMix', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(playlistId);
+    }
+  }
+}

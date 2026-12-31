@@ -1,0 +1,6 @@
+{
+  "name": "Vbeat",
+  "description": "Cloud-synced online music streaming platform and personal audio library with shared tracks, song uploads, and daily playlists.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

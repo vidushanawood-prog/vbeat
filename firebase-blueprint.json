@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "Song": {
+      "title": "Song",
+      "description": "An audio track in the user's cloud-synced Vbeat library, supporting both uploaded audio files (stored via cloud base64 or stream URL) and online streaming catalog tracks.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the user who owns this library song entry."
+        },
+        "title": {
+          "type": "string",
+          "description": "Song title (1-120 chars)."
+        },
+        "artist": {
+          "type": "string",
+          "description": "Artist or creator name (1-100 chars)."
+        },
+        "album": {
+          "type": "string",
+          "description": "Album or collection title (1-100 chars)."
+        },
+        "genre": {
+          "type": "string",
+          "description": "Musical genre (1-50 chars)."
+        },
+        "durationSec": {
+          "type": "integer",
+          "description": "Track duration in seconds (1-7200)."
+        },
+        "streamUrl": {
+          "type": "string",
+          "description": "Online audio stream URL or Vbeat cloud audio URI."
+        },
+        "coverType": {
+          "type": "string",
+          "description": "Cover artwork style identifier (electronic, lofi, synthwave, stage, emerald, violet)."
+        },
+        "audioBase64": {
+          "type": "string",
+          "description": "Base64-encoded audio payload for uploaded songs synced across all user devices (up to 700,000 chars)."
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "Audio MIME type (e.g., audio/wav, audio/mpeg)."
+        },
+        "fileSizeBytes": {
+          "type": "integer",
+          "description": "Original uploaded file size in bytes."
+        },
+        "isLiked": {
+          "type": "boolean",
+          "description": "Whether the user has marked this track as a Favorite / Liked Song."
+        },
+        "isUploadedByUser": {
+          "type": "boolean",
+          "description": "True if uploaded from device or Vbeat Cloud Studio by the user."
+        },
+        "playCount": {
+          "type": "integer",
+          "description": "Number of times this track has been streamed."
+        },
+        "lyrics": {
+          "type": "string",
+          "description": "Track lyrics or studio liner notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the song was added (clients must submit FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the song was last updated (clients must submit FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "artist",
+        "album",
+        "genre",
+        "durationSec",
+        "streamUrl",
+        "coverType",
+        "audioBase64",
+        "mimeType",
+        "fileSizeBytes",
+        "isLiked",
+        "isUploadedByUser",
+        "playCount",
+        "lyrics",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Playlist": {
+      "title": "Playlist",
+      "description": "A cloud-synced music playlist or daily rotation mix owned by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the playlist owner."
+        },
+        "name": {
+          "type": "string",
+          "description": "Playlist title (1-100 chars)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Playlist description or vibe notes (0-300 chars)."
+        },
+        "dayLabel": {
+          "type": "string",
+          "description": "Daily tag or rotation schedule label (e.g., Monday Vibe, Daily Mix, Everyday Rotation)."
+        },
+        "coverType": {
+          "type": "string",
+          "description": "Visual artwork theme for the playlist."
+        },
+        "songIds": {
+          "type": "array",
+          "description": "Ordered list of song document IDs in this playlist (max 50)."
+        },
+        "isDailyMix": {
+          "type": "boolean",
+          "description": "Whether this playlist is featured in the user's Daily Mix rotation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the playlist was created (clients must submit FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the playlist was last updated (clients must submit FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "description",
+        "dayLabel",
+        "coverType",
+        "songIds",
+        "isDailyMix",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/songs/{songId}": {
+      "schema": {
+        "$ref": "#/entities/Song"
+      },
+      "description": "Stores user-uploaded songs and cloud-synced library tracks accessible across all devices."
+    },
+    "/users/{userId}/playlists/{playlistId}": {
+      "schema": {
+        "$ref": "#/entities/Playlist"
+      },
+      "description": "Stores user-created playlists and daily mixes synced across all devices."
+    }
+  }
+}

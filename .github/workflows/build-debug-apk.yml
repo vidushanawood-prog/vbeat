@@ -1,0 +1,97 @@
+name: Build & Release Vbeat Debug APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-debug-apk:
+    name: Assemble Debug APK & Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK Licenses & Install SDK 36
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" || true
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Prepare .env and Debug Keystore
+        run: |
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+          else
+            touch .env
+          fi
+
+          if [ -f debug.keystore.base64 ]; then
+            base64 --decode debug.keystore.base64 > debug.keystore
+          elif [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Build Debug APK with Gradle
+        run: |
+          gradle :app:assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk Vbeat-debug.apk
+
+      - name: Upload Vbeat-debug.apk to Workflow Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vbeat-debug-apk
+          path: Vbeat-debug.apk
+          if-no-files-found: error
+
+      - name: Publish Direct Download APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: "Vbeat Android App (Build #${{ github.run_number }})"
+          make_latest: "true"
+          body: |
+            ### Vbeat — Online Cloud Music & Personal Audio Storage
+            **Direct One-Click APK Download:**
+            👉 **[Download Vbeat-debug.apk](https://github.com/${{ github.repository }}/releases/latest/download/Vbeat-debug.apk)**
+
+            - **Repository:** `https://github.com/vidushanawood-prog/Vbeats`
+            - **Application ID:** `com.aistudio.vbeat.mkrqxp`
+            - **Commit:** `${{ github.sha }}`
+            - **Signed with:** Project Debug Keystore (pre-configured for Firebase Auth & Cloud Firestore)
+          files: |
+            Vbeat-debug.apk
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
